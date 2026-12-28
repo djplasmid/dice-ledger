@@ -36,18 +36,30 @@ test("Foundry hooks persist public roll messages once and remove them if made pr
   await import("../scripts/main.mjs");
   fire("init");
   assert.equal(typeof module.api.open, "function");
-  globalThis.document = { createElement: () => ({ addEventListener() {} }) };
-  const buttons = [];
-  const chatInput = {
-    matches: selector => selector.includes("#chat-message"),
-    before(button) {
-      this.previousElementSibling = { matches: selector => selector === ".dice-ledger-launch" };
-      buttons.push(button);
+  const createdButtons = [];
+  globalThis.document = {
+    createElement() {
+      const button = { addEventListener() {} };
+      createdButtons.push(button);
+      return button;
     }
   };
-  fire("renderChatInput", {}, { "#chat-message": chatInput });
-  fire("renderChatInput", {}, { "#chat-message": chatInput });
-  assert.deepEqual(buttons.map(button => button.textContent), ["Dice Ledger"]);
+  class ChatPanel extends HTMLElement {
+    prepend(button) {
+      if (button.parentElement) button.parentElement.firstElementChild = null;
+      this.firstElementChild = button;
+      button.parentElement = this;
+    }
+  }
+  const panel = new ChatPanel();
+  const replacement = new ChatPanel();
+  fire("renderChatLog", {}, panel);
+  fire("renderChatLog", {}, panel);
+  fire("renderChatLog", {}, replacement);
+  assert.deepEqual(createdButtons.map(button => button.textContent), ["Dice Ledger"]);
+  assert.equal(panel.firstElementChild, null);
+  assert.equal(replacement.firstElementChild, createdButtons[0]);
+  assert.equal(handlers.has("renderChatInput"), false);
   const initialized = saved();
   fire("ready");
   await initialized;

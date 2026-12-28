@@ -9,6 +9,7 @@ const pending = new Map();
 let queue = Promise.resolve();
 let timer;
 let ledger;
+let launcher;
 let refreshScheduled = false;
 
 function refresh() {
@@ -157,8 +158,7 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("ready", () => {
-  const chat = ui.chat?.element;
-  addLauncher(findChatInput(chat instanceof HTMLElement ? chat : chat?.[0]));
+  attachLauncher(ui.chat?.element);
   if (activeGM()) write({ recover: true }).catch(report);
   else {
     const state = get("history");
@@ -193,26 +193,19 @@ Hooks.on("userConnected", user => {
   refresh();
 });
 
-function findChatInput(element) {
-  if (!element) return null;
-  const selector = "#chat-message, textarea[name='message']";
-  return element.matches(selector) ? element : element.querySelector(selector);
-}
-
-function addLauncher(input) {
-  if (!input || input.previousElementSibling?.matches(".dice-ledger-launch")) return;
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "dice-ledger-launch";
-  button.textContent = "Dice Ledger";
-  button.addEventListener("click", () => open().catch(report));
-  input.before(button);
+function attachLauncher(html) {
+  const panel = html instanceof HTMLElement ? html : html?.[0];
+  if (!panel) return;
+  if (!launcher) {
+    launcher = document.createElement("button");
+    launcher.type = "button";
+    launcher.className = "dice-ledger-launch";
+    launcher.textContent = "Dice Ledger";
+    launcher.addEventListener("click", () => open().catch(report));
+  }
+  if (panel.firstElementChild !== launcher) panel.prepend(launcher);
 }
 
 Hooks.on("renderChatLog", (app, html) => {
-  addLauncher(findChatInput(html instanceof HTMLElement ? html : html?.[0]));
-});
-
-Hooks.on("renderChatInput", (app, elements) => {
-  for (const element of Object.values(elements)) addLauncher(findChatInput(element));
+  attachLauncher(html);
 });
