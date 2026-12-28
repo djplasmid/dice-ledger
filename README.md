@@ -4,11 +4,13 @@ Dice Ledger is a Foundry Virtual Tabletop v13 module for public player dice resu
 
 ## Install and play
 
-1. Extract the release ZIP into your Foundry User Data directory under `Data/modules`. The resulting manifest path should be `Data/modules/dice-ledger/module.json`. To install from source, create the `dice-ledger` folder there and copy `module.json`, `scripts`, and `styles` into it.
-2. Restart Foundry if needed, open the world, and enable **Dice Ledger** in **Manage Modules**.
+1. In Foundry Setup, open **Add-on Modules → Install Module**, paste `https://github.com/djplasmid/dice-ledger/releases/latest/download/module.json` into **Manifest URL**, and click **Install**.
+2. Open the world and enable **Dice Ledger** in **Manage Modules**.
 3. Open **Dice Ledger** from Chat or press **Alt+L**. You can also open it from a script macro with `game.modules.get("dice-ledger").api.open()`.
 4. The active GM can name and start a session. Players can use the **Live** scope or keep the default **Full campaign** scope. Use **Archive session** to close the session and open its recap on the GM client. Players can revisit the archived recap anytime.
 5. Use Foundry’s target control on visible NPC tokens before posting a public roll to populate the rivalry section. NPC names configured to display at all times appear in the recap. Other targets appear as **Unnamed NPC**.
+
+For manual installation, extract the release ZIP under `Data/modules` in your Foundry User Data directory. The resulting manifest path should be `Data/modules/dice-ledger/module.json`. To install from source, create the `dice-ledger` folder there and copy `module.json`, `scripts`, and `styles` into it.
 
 ## What the ledger measures
 
