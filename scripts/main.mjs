@@ -1,4 +1,4 @@
-import { order, readMessage } from "./stats.mjs";
+import { isPublicMessage, order, readMessage } from "./stats.mjs";
 import { makeLedger } from "./window.mjs";
 
 const ID = "dice-ledger";
@@ -138,7 +138,7 @@ Hooks.once("init", () => {
 
 Hooks.once("ready", () => {
   const chat = ui.chat?.element;
-  addLauncher(chat instanceof HTMLElement ? chat : chat?.[0]);
+  addLauncher(findChatInput(chat instanceof HTMLElement ? chat : chat?.[0]));
   if (activeGM()) write({ recover: true }).catch(report);
   else {
     const state = get("history");
@@ -152,7 +152,7 @@ Hooks.once("ready", () => {
 
 Hooks.on("preCreateChatMessage", (message, data, options, userId) => {
   if (game.user.id !== userId || game.user.isGM || !message.rolls?.length
-    || message.blind || message.whisper?.length) return;
+    || !isPublicMessage(message)) return;
   const targets = new Map();
   for (const token of game.user.targets) {
     if (!token.isVisible || token.document.hidden || !token.actor || token.actor.hasPlayerOwner) continue;
@@ -173,8 +173,13 @@ Hooks.on("userConnected", user => {
   refresh();
 });
 
-function addLauncher(root) {
-  const input = root?.querySelector("#chat-message");
+function findChatInput(element) {
+  if (!element) return null;
+  const selector = "#chat-message, textarea[name='message']";
+  return element.matches(selector) ? element : element.querySelector(selector);
+}
+
+function addLauncher(input) {
   if (!input || input.previousElementSibling?.matches(".dice-ledger-launch")) return;
   const button = document.createElement("button");
   button.type = "button";
@@ -185,5 +190,9 @@ function addLauncher(root) {
 }
 
 Hooks.on("renderChatLog", (app, html) => {
-  addLauncher(html instanceof HTMLElement ? html : html?.[0]);
+  addLauncher(findChatInput(html instanceof HTMLElement ? html : html?.[0]));
+});
+
+Hooks.on("renderChatInput", (app, elements) => {
+  for (const element of Object.values(elements)) addLauncher(findChatInput(element));
 });

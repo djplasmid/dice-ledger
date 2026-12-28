@@ -1,6 +1,6 @@
 # Dice Ledger
 
-Dice Ledger is a Foundry Virtual Tabletop v13 module for public player dice results. It gives each player a personal ledger and the table a shared campaign history, recap ceremony, and Dice Lab.
+Dice Ledger is a Foundry Virtual Tabletop v13 and v14 module for public player dice results. It gives each player a personal ledger and the table a shared campaign history, recap ceremony, and Dice Lab.
 
 ## Install and play
 
@@ -22,4 +22,4 @@ For manual installation, extract the release ZIP under `Data/modules` in your Fo
 
 ## Verification
 
-Run `node --test` from the source directory. In Foundry v13, use one GM and one player client to start a session, post public and private rolls from the player account, verify both open ledgers update, then archive the session and reopen it after reloading. Repeat while targeting a visible NPC and across a second session to check rivalry awards and record ceremony slides.
+Run `node --test` from the source directory. In Foundry, use one GM and one player client to start a session, post public and private rolls from the player account, verify both open ledgers update, then archive the session and reopen it after reloading. On v14, check the Dice Ledger button after opening the chat popout or switching the sidebar tab. Repeat while targeting a visible NPC and across a second session to check rivalry awards and record ceremony slides.

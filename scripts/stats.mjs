@@ -1,6 +1,11 @@
+// Foundry v13 roll modes and v14 message modes both resolve to these document fields.
+export function isPublicMessage(message) {
+  return !message.blind && !message.whisper?.length && message.isContentVisible !== false;
+}
+
 export function readMessage(message) {
   const author = message.author;
-  if (!author || author.isGM || message.blind || message.whisper?.length) return [];
+  if (!author || author.isGM || !isPublicMessage(message)) return [];
   const rawTargets = message.flags?.["dice-ledger"]?.targets;
   const targets = Array.isArray(rawTargets)
     ? [...new Map(rawTargets.filter(target => typeof target?.id === "string" && typeof target.name === "string")

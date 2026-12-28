@@ -36,6 +36,18 @@ test("Foundry hooks persist public roll messages once and remove them if made pr
   await import("../scripts/main.mjs");
   fire("init");
   assert.equal(typeof module.api.open, "function");
+  globalThis.document = { createElement: () => ({ addEventListener() {} }) };
+  const buttons = [];
+  const chatInput = {
+    matches: selector => selector.includes("#chat-message"),
+    before(button) {
+      this.previousElementSibling = { matches: selector => selector === ".dice-ledger-launch" };
+      buttons.push(button);
+    }
+  };
+  fire("renderChatInput", {}, { "#chat-message": chatInput });
+  fire("renderChatInput", {}, { "#chat-message": chatInput });
+  assert.deepEqual(buttons.map(button => button.textContent), ["Dice Ledger"]);
   const initialized = saved();
   fire("ready");
   await initialized;

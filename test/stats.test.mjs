@@ -23,6 +23,7 @@ test("reads multi-roll chat with discarded dice and excludes private or GM chat"
   assert.deepEqual(readMessage(message)[0].dice, [die(1, 20, false), die(20)]);
   assert.deepEqual(readMessage({ ...message, blind: true }), []);
   assert.deepEqual(readMessage({ ...message, whisper: [{}] }), []);
+  assert.deepEqual(readMessage({ ...message, isContentVisible: false }), []);
   assert.deepEqual(readMessage({ ...message, author: { isGM: true } }), []);
 });
 
