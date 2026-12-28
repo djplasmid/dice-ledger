@@ -10,6 +10,7 @@ let queue = Promise.resolve();
 let timer;
 let ledger;
 let launcher;
+const launcherDocuments = new WeakSet();
 let refreshScheduled = false;
 
 function refresh() {
@@ -113,8 +114,11 @@ function track(message) {
   }, 300);
 }
 
-function open() {
-  return ledger.render({ force: true });
+async function open() {
+  await ledger.render({ force: true });
+  if (ledger.minimized) await ledger.maximize();
+  ledger.bringToFront();
+  return ledger;
 }
 
 Hooks.once("init", () => {
@@ -196,12 +200,20 @@ Hooks.on("userConnected", user => {
 function attachLauncher(html) {
   const panel = html instanceof HTMLElement ? html : html?.[0];
   if (!panel) return;
+  const owner = panel.ownerDocument;
+  if (!launcherDocuments.has(owner)) {
+    // Foundry can replace the Chat panel while retaining its markup.
+    owner.addEventListener("click", event => {
+      if (!game.ready || !event.composedPath().some(element => element.matches?.("button.dice-ledger-launch"))) return;
+      open().catch(report);
+    }, { capture: true });
+    launcherDocuments.add(owner);
+  }
   if (!launcher) {
-    launcher = document.createElement("button");
+    launcher = owner.createElement("button");
     launcher.type = "button";
     launcher.className = "dice-ledger-launch";
     launcher.textContent = "Dice Ledger";
-    launcher.addEventListener("click", () => open().catch(report));
   }
   if (panel.firstElementChild !== launcher) panel.prepend(launcher);
 }

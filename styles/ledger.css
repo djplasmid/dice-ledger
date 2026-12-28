@@ -1,5 +1,5 @@
 .dice-ledger-window .window-content { padding: 0; min-height: 0; }
-.dice-ledger-launch { flex: none; margin-block: 3px; }
+button.dice-ledger-launch { flex: none; margin-block: 3px; pointer-events: auto; }
 .dl-shell {
   --dl-bg: #171920;
   --dl-panel: #222632;

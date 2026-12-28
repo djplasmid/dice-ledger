@@ -12,7 +12,12 @@ test("Foundry hooks persist public roll messages once and remove them if made pr
     once(name, fn) { this.on(name, fn); },
     on(name, fn) { handlers.set(name, fn); }
   };
-  globalThis.foundry = { applications: { api: { ApplicationV2: class {} } } };
+  const windowCalls = [];
+  class ApplicationV2 {
+    async render(options) { windowCalls.push(["render", options]); }
+    bringToFront() { windowCalls.push(["bringToFront"]); }
+  }
+  globalThis.foundry = { applications: { api: { ApplicationV2 } } };
   globalThis.ui = {};
   globalThis.HTMLElement = class {};
   globalThis.game = {
@@ -37,14 +42,15 @@ test("Foundry hooks persist public roll messages once and remove them if made pr
   fire("init");
   assert.equal(typeof module.api.open, "function");
   const createdButtons = [];
-  globalThis.document = {
-    createElement() {
-      const button = { addEventListener() {} };
-      createdButtons.push(button);
-      return button;
-    }
+  const chatDocument = new EventTarget();
+  chatDocument.createElement = () => {
+    const button = { matches: selector => selector === "button.dice-ledger-launch" };
+    createdButtons.push(button);
+    return button;
   };
   class ChatPanel extends HTMLElement {
+    ownerDocument = chatDocument;
+
     prepend(button) {
       if (button.parentElement) button.parentElement.firstElementChild = null;
       this.firstElementChild = button;
@@ -60,6 +66,12 @@ test("Foundry hooks persist public roll messages once and remove them if made pr
   assert.equal(panel.firstElementChild, null);
   assert.equal(replacement.firstElementChild, createdButtons[0]);
   assert.equal(handlers.has("renderChatInput"), false);
+  const click = new Event("click");
+  const rerenderedButton = { ...replacement.firstElementChild };
+  click.composedPath = () => [rerenderedButton, replacement, chatDocument];
+  chatDocument.dispatchEvent(click);
+  await Promise.resolve();
+  assert.deepEqual(windowCalls, [["render", { force: true }], ["bringToFront"]]);
   const initialized = saved();
   fire("ready");
   await initialized;
