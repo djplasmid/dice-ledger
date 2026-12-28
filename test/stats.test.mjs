@@ -37,7 +37,7 @@ test("detects per-player streaks and ties despite interleaving and discarded dic
   const runs = moments(rows);
   assert.deepEqual(runs.filter(run => run.kind === "crit").map(run => run.dice.length), [2, 2]);
   assert.equal(runs.find(run => run.kind === "hot").dice.length, 3);
-  assert.equal(awards(rows).find(award => award.title === "The Critical Machine").name, "Ada, Bryn");
+  assert.equal(awards(rows).find(award => award.title === "Natural Talent").name, "Ada, Bryn");
 });
 
 test("NPC awards use only the rolls associated with each target", () => {

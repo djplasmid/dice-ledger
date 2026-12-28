@@ -103,11 +103,11 @@ export function awards(rows) {
     awards.push({ title, name: [...new Set(winners.map(entry => entry.name))].join(", "), detail: format(best) });
   }
   const luckText = entry => `${entry.luck.toFixed(1)} luck · ${entry.kept} kept dice`;
-  pick("Lady Luck’s Favorite", players, p => p.luck, luckText);
-  pick("Cursed by the Dice Gods", players, p => p.luck, luckText, -1);
-  pick("The Critical Machine", players.filter(p => p.crits), p => p.crits, p => `${p.crits} natural 20s`);
-  pick("Fumble Royalty", players.filter(p => p.fumbles), p => p.fumbles, p => `${p.fumbles} natural 1s`);
-  pick("The Dice Hog", players, p => p.dice, p => `${p.dice} dice thrown`);
+  pick("Born Lucky", players, p => p.luck, luckText);
+  pick("Tough Luck", players, p => p.luck, luckText, -1);
+  pick("Natural Talent", players.filter(p => p.crits), p => p.crits, p => `${p.crits} natural 20s`);
+  pick("One of a Kind", players.filter(p => p.fumbles), p => p.fumbles, p => `${p.fumbles} natural 1s`);
+  pick("Dice Goblin", players, p => p.dice, p => `${p.dice} dice thrown`);
   const faces = players.flatMap(player => {
     const counts = new Map();
     for (const die of player.rows.flatMap(row => row.dice).filter(die => die.kept)) {
@@ -118,7 +118,7 @@ export function awards(rows) {
   });
   const frequent = extreme(faces, (a, b) => a.count > b.count);
   if (frequent) awards.push({
-    title: "Lucky Number",
+    title: "Same Face Again",
     name: [...new Set(faces.filter(face => face.count === frequent.count).map(face => `${face.name} · ${face.face}`))].join(", "),
     detail: `${frequent.count} appearances each`
   });
