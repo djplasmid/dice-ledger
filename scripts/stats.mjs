@@ -139,7 +139,9 @@ export function rivalries(rows) {
   for (const row of rows) {
     for (const target of row.targets) {
       if (!targets.has(target.id)) targets.set(target.id, { target, rows: [] });
-      targets.get(target.id).rows.push(row);
+      const rivalry = targets.get(target.id);
+      if (rivalry.target.name === "Unnamed NPC" && target.name !== "Unnamed NPC") rivalry.target = target;
+      rivalry.rows.push(row);
     }
   }
   return [...targets.values()];

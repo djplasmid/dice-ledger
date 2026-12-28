@@ -117,4 +117,22 @@ test("Foundry hooks persist public roll messages once and remove them if made pr
   fire("createChatMessage", nextGmRoll);
   await captured;
   assert.deepEqual(Object.keys(history()), ["gmRoll", "nextGmRoll"]);
+
+  game.system = { id: "dnd5e" };
+  const kobold = { documentName: "Token", actorId: "koboldActor", actor: {} };
+  const tokens = new Map([
+    ["kobold", kobold], ["hidden", { ...kobold, hidden: true }], ["pc", { ...kobold, actor: { hasPlayerOwner: true } }]
+  ]);
+  globalThis.fromUuidSync = uuid => tokens.get(uuid);
+  const renamed = saved();
+  nextGmRoll.type = "attack";
+  nextGmRoll.system = { evaluatedTargets: [
+    { token: "kobold", name: "Kobold Warrior", ac: 12 },
+    { token: "hidden", name: "Hidden Archer" },
+    { token: "pc", name: "Player Character" },
+    { token: "missing", name: "Missing Token" }
+  ] };
+  fire("updateChatMessage", nextGmRoll, { system: nextGmRoll.system });
+  await renamed;
+  assert.deepEqual(history().nextGmRoll[0].targets, [{ id: "koboldActor", name: "Kobold Warrior" }]);
 });

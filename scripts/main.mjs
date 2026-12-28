@@ -89,11 +89,30 @@ function report(error) {
 
 function extract(message) {
   try {
-    return readMessage(message, { includeGm: get("includeGm") });
+    const rows = readMessage(message, { includeGm: get("includeGm") });
+    if (rows.length && game.system?.id === "dnd5e" && message.type === "attack") {
+      const cardTargets = attackCardTargets(message);
+      for (const row of rows) {
+        const targets = new Map(row.targets.map(target => [target.id, target]));
+        for (const target of cardTargets) targets.set(target.id, target);
+        row.targets = [...targets.values()];
+      }
+    }
+    return rows;
   } catch (error) {
     console.warn(ID, "Could not read roll", message.id, error);
     return [];
   }
+}
+
+function attackCardTargets(message) {
+  // D&D5e renders evaluated target names on visible attack cards independently of AC/result visibility.
+  return (message.system?.evaluatedTargets ?? []).flatMap(target => {
+    if (typeof target.name !== "string" || !target.name.trim() || typeof target.token !== "string") return [];
+    const token = fromUuidSync(target.token);
+    if (token?.documentName !== "Token" || token.hidden || !token.actor || token.actor.hasPlayerOwner) return [];
+    return [{ id: token.actorId ?? token.uuid, name: target.name }];
+  });
 }
 
 function skipPublicGm(message) {
@@ -190,7 +209,7 @@ Hooks.on("preCreateChatMessage", (message, data, options, userId) => {
 
 Hooks.on("createChatMessage", track);
 Hooks.on("updateChatMessage", (message, changes) => {
-  if (["rolls", "whisper", "blind", "author", "flags"].some(key => Object.hasOwn(changes, key))) track(message);
+  if (["rolls", "whisper", "blind", "author", "flags", "system"].some(key => Object.hasOwn(changes, key))) track(message);
 });
 Hooks.on("userConnected", user => {
   if (user.isGM && activeGM()) write({ recover: true }).catch(report);
