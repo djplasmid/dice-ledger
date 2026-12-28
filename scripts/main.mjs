@@ -34,7 +34,11 @@ function snapshot() {
         .map(row => ({ ...row, sessionId: sessionAt(state.sessions, row.at) })));
     }
   }
-  return { sessions: state.sessions, rows: [...rows.values()].flat().sort(order) };
+  const includeGm = get("includeGm");
+  return {
+    sessions: state.sessions,
+    rows: [...rows.values()].flat().filter(row => includeGm || !row.isGM).sort(order)
+  };
 }
 
 function write({ recover = false, change } = {}) {
@@ -60,7 +64,9 @@ function write({ recover = false, change } = {}) {
     }
     if (recover) {
       for (const message of game.messages) {
-        if (message.timestamp >= startedAt) update(message.id, extract(message));
+        if (message.timestamp >= startedAt && !skipPublicGm(message)) {
+          update(message.id, extract(message));
+        }
       }
     }
     for (const [id, entry] of batch) update(id, entry.rows);
@@ -81,14 +87,19 @@ function report(error) {
 
 function extract(message) {
   try {
-    return readMessage(message);
+    return readMessage(message, { includeGm: get("includeGm") });
   } catch (error) {
     console.warn(ID, "Could not read roll", message.id, error);
     return [];
   }
 }
 
+function skipPublicGm(message) {
+  return message.author?.isGM && !get("includeGm") && isPublicMessage(message);
+}
+
 function track(message) {
+  if (skipPublicGm(message)) return;
   const rows = extract(message);
   if (!rows.length && !pending.has(message.id)
     && !Object.hasOwn(get("history").messages, message.id)) return;
@@ -128,6 +139,15 @@ Hooks.once("init", () => {
   });
   game.settings.register(ID, "theme", {
     scope: "client", config: false, type: String, default: "ink", onChange: refresh
+  });
+  game.settings.register(ID, "includeGm", {
+    name: "Include Public GM Rolls",
+    hint: "Include public GM rolls in ledgers, stats, and awards. Private rolls are always excluded.",
+    scope: "world", config: true, restricted: true, type: Boolean, default: false,
+    onChange: enabled => {
+      if (game.ready && enabled && activeGM()) write({ recover: true }).catch(report);
+      refresh();
+    }
   });
   game.keybindings.register(ID, "open", {
     name: "Open Dice Ledger", editable: [{ key: "KeyL", modifiers: ["Alt"] }],

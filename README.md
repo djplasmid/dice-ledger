@@ -1,6 +1,6 @@
 # Dice Ledger
 
-Dice Ledger is a Foundry Virtual Tabletop v13 and v14 module for public player dice results. It gives each player a personal ledger and the table a shared campaign history, recap ceremony, and Dice Lab.
+Dice Ledger is a Foundry Virtual Tabletop v13 and v14 module for public dice results. It gives each player a personal ledger and the table a shared campaign history, recap ceremony, and Dice Lab.
 
 ## Install and play
 
@@ -14,7 +14,8 @@ For manual installation, extract the release ZIP under `Data/modules` in your Fo
 
 ## What the ledger measures
 
-- The campaign includes public player rolls recorded from the first time the active GM loads the enabled module. Rolls between sessions appear in the campaign and in the **Between sessions** view. Hidden or whispered messages and GM-authored rolls are excluded from the shared ledger. If a GM is offline, public rolls still in chat can be recovered when a GM reconnects.
+- The campaign includes public player rolls recorded from the first time the active GM loads the enabled module. Rolls between sessions appear in the campaign and in the **Between sessions** view. Hidden, blind, self, and whispered messages are excluded from the shared ledger. If a GM is offline, public rolls still in chat can be recovered when a GM reconnects.
+- The GM can enable **Include Public GM Rolls** under **Configure Settings → Dice Ledger**. Public GM rolls then appear in the GM’s personal ledger and contribute to table stats, awards, and campaign records. Enabling the setting also picks up public GM rolls still in chat from after tracking began. Turning it off hides recorded GM rolls and removes them from the calculated stats while the setting is off.
 - A roll is one evaluated Foundry Roll object. **Dice thrown** includes discarded and rerolled results. Averages use kept face values. **Luck** scales each kept result from 0 for the lowest face to 100 for the highest and averages those values. A fair die averages 50.
 - Crits and fumbles are kept natural 20s and 1s on d20s. Crit and fumble streaks are consecutive eligible d20 results for a player. Hot and cold streaks require three or more consecutive kept dice scoring at least 75 or at most 25, respectively. The ledger uses the dice recorded in chat and does not adjudicate attacks, saves, or damage.
 - Rivalry awards reflect luck while targeting an NPC. The Lucky Number award recognizes the most repeated kept face on the same die size. Sessions need at least ten kept dice per player to qualify for hottest or coldest campaign records. A record-breaking slide compares the new result to the previous archived record, and a tie leaves the record in place.

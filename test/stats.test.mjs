@@ -24,7 +24,11 @@ test("reads multi-roll chat with discarded dice and excludes private or GM chat"
   assert.deepEqual(readMessage({ ...message, blind: true }), []);
   assert.deepEqual(readMessage({ ...message, whisper: [{}] }), []);
   assert.deepEqual(readMessage({ ...message, isContentVisible: false }), []);
-  assert.deepEqual(readMessage({ ...message, author: { isGM: true } }), []);
+  const gmMessage = { ...message, author: { id: "gm", name: "GM", isGM: true } };
+  assert.deepEqual(readMessage(gmMessage), []);
+  assert.equal(readMessage(gmMessage, { includeGm: true })[0].isGM, true);
+  assert.deepEqual(readMessage({ ...gmMessage, whisper: [{}] }, { includeGm: true }), []);
+  assert.deepEqual(readMessage({ ...gmMessage, blind: true }, { includeGm: true }), []);
 });
 
 test("detects per-player streaks and ties despite interleaving and discarded dice", () => {

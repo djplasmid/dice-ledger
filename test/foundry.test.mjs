@@ -16,7 +16,7 @@ test("Foundry hooks persist public roll messages once and remove them if made pr
   globalThis.ui = {};
   globalThis.HTMLElement = class {};
   globalThis.game = {
-    user: activeGM, users: { activeGM }, modules: new Map([["dice-ledger", module]]),
+    ready: true, user: activeGM, users: { activeGM }, modules: new Map([["dice-ledger", module]]),
     messages: { [Symbol.iterator]: () => messages.values() },
     keybindings: { register() {} },
     settings: {
@@ -70,4 +70,27 @@ test("Foundry hooks persist public roll messages once and remove them if made pr
   fire("updateChatMessage", message, { whisper: message.whisper });
   await removed;
   assert.deepEqual(history(), {});
+
+  const setting = settings.get("includeGm");
+  assert.equal(setting.value, false);
+  const gmRoll = { ...message, id: "gmRoll", author: { ...activeGM, name: "GM" }, whisper: [] };
+  const privateGmRoll = { ...gmRoll, id: "privateGmRoll", whisper: [activeGM] };
+  messages.set(gmRoll.id, gmRoll);
+  messages.set(privateGmRoll.id, privateGmRoll);
+  fire("createChatMessage", gmRoll);
+  assert.deepEqual(history(), {});
+
+  const recovered = saved();
+  setting.value = true;
+  setting.definition.onChange(true);
+  await recovered;
+  assert.deepEqual(Object.keys(history()), ["gmRoll"]);
+  assert.equal(history().gmRoll[0].isGM, true);
+
+  const captured = saved();
+  const nextGmRoll = { ...gmRoll, id: "nextGmRoll" };
+  messages.set(nextGmRoll.id, nextGmRoll);
+  fire("createChatMessage", nextGmRoll);
+  await captured;
+  assert.deepEqual(Object.keys(history()), ["gmRoll", "nextGmRoll"]);
 });

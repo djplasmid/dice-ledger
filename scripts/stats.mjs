@@ -3,9 +3,9 @@ export function isPublicMessage(message) {
   return !message.blind && !message.whisper?.length && message.isContentVisible !== false;
 }
 
-export function readMessage(message) {
+export function readMessage(message, { includeGm = false } = {}) {
   const author = message.author;
-  if (!author || author.isGM || !isPublicMessage(message)) return [];
+  if (!author || (author.isGM && !includeGm) || !isPublicMessage(message)) return [];
   const rawTargets = message.flags?.["dice-ledger"]?.targets;
   const targets = Array.isArray(rawTargets)
     ? [...new Map(rawTargets.filter(target => typeof target?.id === "string" && typeof target.name === "string")
@@ -25,6 +25,7 @@ export function readMessage(message) {
     return [{
       id: `${message.id}:${index}`, messageId: message.id,
       at: message.timestamp, player: author.id, name: author.name,
+      ...(author.isGM ? { isGM: true } : {}),
       formula: roll.formula ?? "", total: roll.total, dice, targets
     }];
   });
