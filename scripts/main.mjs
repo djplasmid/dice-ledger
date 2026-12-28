@@ -1,0 +1,189 @@
+import { order, readMessage } from "./stats.mjs";
+import { makeLedger } from "./window.mjs";
+
+const ID = "dice-ledger";
+const get = key => game.settings.get(ID, key);
+const set = (key, value) => game.settings.set(ID, key, value);
+const activeGM = () => game.users.activeGM?.id === game.user.id;
+const pending = new Map();
+let queue = Promise.resolve();
+let timer;
+let ledger;
+let refreshScheduled = false;
+
+function refresh() {
+  if (!ledger?.rendered || refreshScheduled) return;
+  refreshScheduled = true;
+  requestAnimationFrame(() => {
+    refreshScheduled = false;
+    if (ledger.rendered) ledger.render().catch(console.error);
+  });
+}
+
+function sessionAt(sessions, at) {
+  return sessions.findLast(session => at >= session.startedAt
+    && (session.endedAt === null || at < session.endedAt))?.id ?? null;
+}
+
+function snapshot() {
+  const state = get("history");
+  const rows = new Map(Object.entries(state.messages));
+  if (state.startedAt !== null) {
+    for (const [id, entry] of pending) {
+      rows.set(id, entry.rows.filter(row => row.at >= state.startedAt)
+        .map(row => ({ ...row, sessionId: sessionAt(state.sessions, row.at) })));
+    }
+  }
+  return { sessions: state.sessions, rows: [...rows.values()].flat().sort(order) };
+}
+
+function write({ recover = false, change } = {}) {
+  const operation = queue.then(async () => {
+    if (!activeGM()) {
+      if (change) throw new Error("Only the active GM can manage sessions.");
+      return;
+    }
+    const current = get("history");
+    const startedAt = current.startedAt ?? Date.now();
+    const sessions = current.sessions.map(session => ({ ...session }));
+    change?.(sessions);
+    const messages = { ...current.messages };
+    const batch = [...pending];
+    let dirty = startedAt !== current.startedAt || Boolean(change);
+    function update(id, rows) {
+      const next = rows.filter(row => row.at >= startedAt)
+        .map(row => ({ ...row, sessionId: sessionAt(sessions, row.at) }));
+      if (JSON.stringify(messages[id] ?? []) === JSON.stringify(next)) return;
+      if (next.length) messages[id] = next;
+      else delete messages[id];
+      dirty = true;
+    }
+    if (recover) {
+      for (const message of game.messages) {
+        if (message.timestamp >= startedAt) update(message.id, extract(message));
+      }
+    }
+    for (const [id, entry] of batch) update(id, entry.rows);
+    if (dirty) await set("history", { startedAt, sessions, messages });
+    for (const [id, entry] of batch) {
+      if (pending.get(id) === entry) pending.delete(id);
+    }
+    refresh();
+  });
+  queue = operation.catch(() => {});
+  return operation;
+}
+
+function report(error) {
+  console.error(ID, error);
+  ui.notifications.error(`Dice Ledger: ${error.message}`);
+}
+
+function extract(message) {
+  try {
+    return readMessage(message);
+  } catch (error) {
+    console.warn(ID, "Could not read roll", message.id, error);
+    return [];
+  }
+}
+
+function track(message) {
+  const rows = extract(message);
+  if (!rows.length && !pending.has(message.id)
+    && !Object.hasOwn(get("history").messages, message.id)) return;
+  pending.set(message.id, { rows });
+  refresh();
+  if (!activeGM() || timer) return;
+  timer = setTimeout(() => {
+    timer = undefined;
+    write().catch(report);
+  }, 300);
+}
+
+function open() {
+  return ledger.render({ force: true });
+}
+
+Hooks.once("init", () => {
+  const Ledger = makeLedger(foundry.applications.api.ApplicationV2, {
+    snapshot, activeGM, getTheme: () => get("theme"), setTheme: theme => set("theme", theme),
+    randomId: () => foundry.utils.randomID(),
+    change: change => write({ recover: true, change }), report
+  });
+  ledger = new Ledger();
+  game.settings.register(ID, "history", {
+    scope: "world", config: false, type: Object,
+    default: { startedAt: null, sessions: [], messages: {} },
+    onChange: state => {
+      for (const [id, entry] of pending) {
+        const saved = state.messages[id] ?? [];
+        if (saved.length === entry.rows.length && saved.every((row, index) => {
+          const { sessionId, ...roll } = row;
+          return JSON.stringify(roll) === JSON.stringify(entry.rows[index]);
+        })) pending.delete(id);
+      }
+      refresh();
+    }
+  });
+  game.settings.register(ID, "theme", {
+    scope: "client", config: false, type: String, default: "ink", onChange: refresh
+  });
+  game.keybindings.register(ID, "open", {
+    name: "Open Dice Ledger", editable: [{ key: "KeyL", modifiers: ["Alt"] }],
+    onDown: () => { if (game.ready) open().catch(report); return true; }
+  });
+  game.modules.get(ID).api = { open };
+});
+
+Hooks.once("ready", () => {
+  const chat = ui.chat?.element;
+  addLauncher(chat instanceof HTMLElement ? chat : chat?.[0]);
+  if (activeGM()) write({ recover: true }).catch(report);
+  else {
+    const state = get("history");
+    for (const message of game.messages) {
+      if (message.timestamp >= (state.startedAt ?? Infinity) && !Object.hasOwn(state.messages, message.id)) {
+        track(message);
+      }
+    }
+  }
+});
+
+Hooks.on("preCreateChatMessage", (message, data, options, userId) => {
+  if (game.user.id !== userId || game.user.isGM || !message.rolls?.length
+    || message.blind || message.whisper?.length) return;
+  const targets = new Map();
+  for (const token of game.user.targets) {
+    if (!token.isVisible || token.document.hidden || !token.actor || token.actor.hasPlayerOwner) continue;
+    const id = token.document.actorId ?? token.document.uuid;
+    // A token name can be concealed by the system or by the GM's nameplate settings.
+    const name = token.document.displayName === CONST.TOKEN_DISPLAY_MODES.ALWAYS ? token.name : "Unnamed NPC";
+    targets.set(id, { id, name });
+  }
+  if (targets.size) message.updateSource({ flags: { [ID]: { targets: [...targets.values()] } } });
+});
+
+Hooks.on("createChatMessage", track);
+Hooks.on("updateChatMessage", (message, changes) => {
+  if (["rolls", "whisper", "blind", "author", "flags"].some(key => Object.hasOwn(changes, key))) track(message);
+});
+Hooks.on("userConnected", user => {
+  if (user.isGM && activeGM()) write({ recover: true }).catch(report);
+  refresh();
+});
+
+function addLauncher(root) {
+  const input = root?.querySelector("#chat-message");
+  if (!input || input.previousElementSibling?.matches(".dice-ledger-launch")) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "dice-ledger-launch";
+  button.textContent = "Dice Ledger";
+  button.addEventListener("click", () => open().catch(report));
+  input.before(button);
+}
+
+Hooks.on("renderChatLog", (app, html) => {
+  addLauncher(html instanceof HTMLElement ? html : html?.[0]);
+});

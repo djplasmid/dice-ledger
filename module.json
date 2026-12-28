@@ -1,0 +1,10 @@
+{
+  "id": "dice-ledger",
+  "title": "Dice Ledger",
+  "description": "Live player dice statistics, session awards, and campaign records.",
+  "version": "0.1.0",
+  "authors": [{ "name": "Dice Ledger contributors" }],
+  "compatibility": { "minimum": "13", "verified": "13", "maximum": "13" },
+  "esmodules": ["scripts/main.mjs"],
+  "styles": ["styles/ledger.css"]
+}

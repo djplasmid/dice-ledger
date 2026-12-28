@@ -1,0 +1,98 @@
+.dice-ledger-window .window-content { padding: 0; min-height: 0; }
+.dice-ledger-launch { margin-block: 3px; }
+.dl-shell {
+  --dl-bg: #171920;
+  --dl-panel: #222632;
+  --dl-ink: #f3ede3;
+  --dl-muted: #c1bdc9;
+  --dl-line: #454556;
+  --dl-accent: #f4bb78;
+  --dl-hot: #6ee7b7;
+  --dl-cold: #a5c7ff;
+  --dl-fumble: #fda4af;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--dl-bg);
+  color: var(--dl-ink);
+  font-size: 14px;
+}
+.dl-theme-paper {
+  --dl-bg: #f5eddb;
+  --dl-panel: #fff9ea;
+  --dl-ink: #2d2118;
+  --dl-muted: #625143;
+  --dl-line: #bcb099;
+  --dl-accent: #87400f;
+  --dl-hot: #146644;
+  --dl-cold: #255da5;
+  --dl-fumble: #a32343;
+}
+.dl-shell h2, .dl-shell h3 { color: var(--dl-ink); font-family: Georgia, serif; margin: 0 0 .65rem; }
+.dl-shell h2 { font-size: 1.85rem; line-height: 1.15; }
+.dl-shell h3 { margin-top: 1.15rem; font-size: 1.25rem; }
+.dl-shell label, .dl-shell small { color: var(--dl-muted); }
+.dl-shell button, .dl-shell select, .dl-shell input {
+  width: auto;
+  min-height: 32px;
+  border: 1px solid var(--dl-line);
+  border-radius: 5px;
+  background: var(--dl-panel);
+  color: var(--dl-ink);
+  padding: 4px 9px;
+}
+.dl-shell :focus-visible { outline: 2px solid var(--dl-accent); outline-offset: 2px; }
+.dl-shell select { max-width: 100%; }
+.dl-shell input::placeholder { color: var(--dl-muted); opacity: 1; }
+.dl-shell button:disabled { opacity: .55; }
+.dl-toolbar, .dl-filters, .dl-toolbar form, .dl-pager, .dl-tabs {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.dl-toolbar, .dl-tabs { padding: 10px 16px; border-bottom: 1px solid var(--dl-line); }
+.dl-toolbar form { margin-left: auto; }
+.dl-toolbar input { width: 140px; }
+.dl-tabs button[aria-pressed="true"] { border-color: var(--dl-accent); color: var(--dl-accent); }
+.dl-body { padding: 17px; overflow: auto; flex: 1; min-height: 0; }
+.dl-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 7px; margin-bottom: 12px; }
+.dl-metrics > div { display: grid; gap: 4px; padding: 9px; background: var(--dl-panel); border: 1px solid var(--dl-line); border-radius: 6px; }
+.dl-metrics span { color: var(--dl-muted); font-size: .8rem; }
+.dl-metrics strong { color: var(--dl-accent); font-size: 1.3rem; }
+.dl-empty { color: var(--dl-muted); }
+.dl-history, .dl-record-list { list-style: none; padding: 0; }
+.dl-history > li, .dl-record-list > li {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding: 8px 0; border-bottom: 1px solid var(--dl-line);
+}
+.dl-history small { display: block; }
+.dl-dice { display: flex; flex-wrap: wrap; gap: 5px; }
+.dl-die {
+  display: grid; place-content: center; text-align: center; min-width: 36px; min-height: 38px;
+  padding: 3px; font-weight: 700; line-height: 1; border-radius: 5px;
+  border: 1px solid var(--dl-line); background: var(--dl-panel);
+}
+.dl-die small { font-size: 10px; margin-top: 3px; }
+.dl-crit, .dl-hot { color: var(--dl-hot); }
+.dl-fumble { color: var(--dl-fumble); }
+.dl-cold { color: var(--dl-cold); }
+.dl-crit, .dl-fumble { border-color: currentColor; }
+.dl-discarded { color: var(--dl-muted); text-decoration: line-through; }
+.dl-table { overflow-x: auto; }
+.dl-table table { width: 100%; color: var(--dl-ink); background: var(--dl-panel); border-color: var(--dl-line); }
+.dl-table thead { background: var(--dl-bg); color: var(--dl-ink); }
+.dl-table th, .dl-table td { padding: 6px 8px; text-align: right; }
+.dl-table th:first-child { text-align: left; }
+.dl-ceremony {
+  text-align: center; border-radius: 9px; border: 1px solid var(--dl-line);
+  padding: 20px; background: var(--dl-panel);
+}
+.dl-ceremony h3 { color: var(--dl-accent); font-size: 1.7rem; }
+.dl-record { border-color: var(--dl-accent); }
+.dl-record-flag { color: var(--dl-accent); letter-spacing: .08em; }
+.dl-pager { justify-content: center; }
+.dl-moment { padding: 8px 0; border-bottom: 1px solid var(--dl-line); }
+.dl-moment summary { cursor: pointer; }
+.dl-shell canvas { display: block; width: 100%; height: auto; background: #242834; border-radius: 6px; }
+.dl-legend { color: var(--dl-muted); }
+.dl-legend span:first-child { color: var(--dl-hot); }
+.dl-legend span:last-child { color: var(--dl-fumble); }

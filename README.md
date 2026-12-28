@@ -1,0 +1,23 @@
+# Dice Ledger
+
+Dice Ledger is a Foundry Virtual Tabletop v13 module for public player dice results. It gives each player a personal ledger and the table a shared campaign history, recap ceremony, and Dice Lab.
+
+## Install and play
+
+1. Extract the release ZIP into your Foundry User Data directory under `Data/modules`. The resulting manifest path should be `Data/modules/dice-ledger/module.json`. To install from source, create the `dice-ledger` folder there and copy `module.json`, `scripts`, and `styles` into it.
+2. Restart Foundry if needed, open the world, and enable **Dice Ledger** in **Manage Modules**.
+3. Open **Dice Ledger** from Chat or press **Alt+L**. You can also open it from a script macro with `game.modules.get("dice-ledger").api.open()`.
+4. The active GM can name and start a session. Players can use the **Live** scope or keep the default **Full campaign** scope. Use **Archive session** to close the session and open its recap on the GM client. Players can revisit the archived recap anytime.
+5. Use Foundry’s target control on visible NPC tokens before posting a public roll to populate the rivalry section. NPC names configured to display at all times appear in the recap. Other targets appear as **Unnamed NPC**.
+
+## What the ledger measures
+
+- The campaign includes public player rolls recorded from the first time the active GM loads the enabled module. Rolls between sessions appear in the campaign and in the **Between sessions** view. Hidden or whispered messages and GM-authored rolls are excluded from the shared ledger. If a GM is offline, public rolls still in chat can be recovered when a GM reconnects.
+- A roll is one evaluated Foundry Roll object. **Dice thrown** includes discarded and rerolled results. Averages use kept face values. **Luck** scales each kept result from 0 for the lowest face to 100 for the highest and averages those values. A fair die averages 50.
+- Crits and fumbles are kept natural 20s and 1s on d20s. Crit and fumble streaks are consecutive eligible d20 results for a player. Hot and cold streaks require three or more consecutive kept dice scoring at least 75 or at most 25, respectively. The ledger uses the dice recorded in chat and does not adjudicate attacks, saves, or damage.
+- Rivalry awards reflect luck while targeting an NPC. The Lucky Number award recognizes the most repeated kept face on the same die size. Sessions need at least ten kept dice per player to qualify for hottest or coldest campaign records. A record-breaking slide compares the new result to the previous archived record, and a tie leaves the record in place.
+- Dice Lab can filter the selected history by player, die size, and timeframe. Choose a player to see their momentum. The campaign record board always covers archived sessions.
+
+## Verification
+
+Run `node --test` from the source directory. In Foundry v13, use one GM and one player client to start a session, post public and private rolls from the player account, verify both open ledgers update, then archive the session and reopen it after reloading. Repeat while targeting a visible NPC and across a second session to check rivalry awards and record ceremony slides.
